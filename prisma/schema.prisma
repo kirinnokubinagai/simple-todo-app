@@ -1,0 +1,74 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Todo {
+  id          String   @id @default(cuid())
+  text        String
+  completed   Boolean  @default(false)
+  priority    String   @default("medium") // low, medium, high
+  dueDate     DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relation to CalendarEvent
+  calendarEventId String?
+  calendarEvent   CalendarEvent? @relation(fields: [calendarEventId], references: [id], onDelete: SetNull)
+
+  // Relation to WeeklyTask
+  weeklyTaskId String?
+  weeklyTask   WeeklyTask? @relation(fields: [weeklyTaskId], references: [id], onDelete: SetNull)
+}
+
+model CalendarEvent {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  startDate   DateTime
+  endDate     DateTime
+  allDay      Boolean  @default(false)
+  color       String   @default("#3b82f6")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // External calendar sync
+  externalId  String?  // ID from external calendar (e.g., Google Calendar)
+  syncSource  String?  // Source of sync (e.g., "google", "outlook")
+
+  // Relations
+  todos       Todo[]
+}
+
+model WeeklyTask {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  weekStart   DateTime // Start of the week
+  weekEnd     DateTime // End of the week
+  completed   Boolean  @default(false)
+  priority    String   @default("medium")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  todos       Todo[]
+}
+
+model CalendarSync {
+  id          String   @id @default(cuid())
+  provider    String   // "google", "outlook", etc.
+  accessToken String
+  refreshToken String?
+  expiresAt   DateTime?
+  email       String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
